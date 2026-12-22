@@ -3290,8 +3290,9 @@ document.getElementById('tab-ombor').addEventListener('click', loadOmborIntegrat
 // ═══════════════════════════════════════════════════════════
 
 async function shopsMigratsiya() {
-  const el = document.getElementById('migr-holat');
-  el.textContent = "Ko'chirilmoqda...";
+  const el = document.getElementById('migr-holat') || document.getElementById('migr-holat-float');
+  const setH = (t)=>{ const a=document.getElementById('migr-holat'); const b=document.getElementById('migr-holat-float'); if(a)a.textContent=t; if(b)b.textContent=t; };
+  setH("Ko'chirilmoqda...");
   try {
     const snap = await db.collection('shops').get();
     let n = 0, xato = 0;
@@ -3323,9 +3324,9 @@ async function shopsMigratsiya() {
       const { error } = await sb.from('shops').upsert(row, { onConflict: 'id' });
       if (error) { xato++; console.log('xato', doc.id, error.message); } else { n++; }
     }
-    el.textContent = n + " ta magazin ko'chirildi" + (xato ? (", " + xato + " xato (konsolга qarang)") : " ✅");
+    setH(n + " ta ko'chirildi" + (xato ? (", " + xato + " xato (F12 konsol)") : " ✅"));
   } catch (e) {
-    el.textContent = "XATO: " + e.message;
+    setH("XATO: " + e.message);
   }
 }
 
@@ -3387,6 +3388,9 @@ document.getElementById('rejimBtn').addEventListener('click', rejimTanlashgaQayt
 
 </script>
 
+<!-- Suzib turuvchi migratsiya tugmasi (bir martalik) -->
+<button onclick="shopsMigratsiya()" style="position:fixed;bottom:20px;right:20px;z-index:99999;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:12px 18px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)">☁️ Magazinlarni ko'chirish</button>
+<div id="migr-holat-float" style="position:fixed;bottom:68px;right:20px;z-index:99999;background:#111;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;max-width:280px"></div>
 </body>
 
 </html>
