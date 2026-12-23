@@ -574,6 +574,8 @@ footer{border-top:1px solid var(--border);padding:10px 24px;display:flex;justify
 
       <div class="form-group"><label>Ism Familya</label><input type="text" id="fullName" placeholder="Alisher Karimov"></div>
 
+      <div class="form-group"><label>Yo'nalish (guruh)</label><select id="guruhSelect"><option value="">Tanlang</option><option value="kiyim">Kiyimlar</option><option value="qurilish">Qurilish mollari</option><option value="oziq_ovqat">Oziq-ovqat</option><option value="avto">Avtomobil qismlari</option><option value="boshqa">Boshqa</option></select></div>
+
       <div class="form-group" id="shopNameGroup" style="display:none"><label>Magazin nomi</label><input type="text" id="shopName" placeholder="Nur Magazin"></div>
 
       <div class="form-group"><label>Telefon</label><input type="tel" id="phone" placeholder="+998901234567"></div>
@@ -801,6 +803,8 @@ footer{border-top:1px solid var(--border);padding:10px 24px;display:flex;justify
         </div>
 
         <div><label>KATEGORIYA</label><input id="localKat" placeholder="Non, Salat..." style="margin-top:4px"></div>
+
+        <div><label>YO'NALISH (GURUH)</label><select id="localGuruh" style="margin-top:4px"><option value="">Tanlang</option><option value="kiyim">Kiyimlar</option><option value="qurilish">Qurilish mollari</option><option value="oziq_ovqat">Oziq-ovqat</option><option value="avto">Avtomobil qismlari</option><option value="boshqa">Boshqa</option></select></div>
 
         <div><label>LOGIN</label><input id="localLogin" placeholder="fotima_non" autocomplete="off" style="margin-top:4px"></div>
 
@@ -1195,6 +1199,8 @@ footer{border-top:1px solid var(--border);padding:10px 24px;display:flex;justify
     <div class="form-group"><label>Telefon</label><input type="tel" id="editPhone"></div>
 
     <div class="form-group"><label>Login</label><input type="text" id="editLogin"></div>
+
+    <div class="form-group"><label>Yo'nalish (guruh)</label><select id="editGuruh"><option value="">Tanlang</option><option value="kiyim">Kiyimlar</option><option value="qurilish">Qurilish mollari</option><option value="oziq_ovqat">Oziq-ovqat</option><option value="avto">Avtomobil qismlari</option><option value="boshqa">Boshqa</option></select></div>
 
     <div class="form-group">
 
@@ -1654,6 +1660,8 @@ async function openEdit(id, role) {
 
   document.getElementById('editLogin').value    = d.login||'';
 
+  document.getElementById('editGuruh').value    = d.guruh||'';
+
   document.getElementById('editLat').value      = d.lat||'';
 
   document.getElementById('editLng').value      = d.lng||'';
@@ -1720,7 +1728,7 @@ async function saveEdit() {
 
   try {
 
-    const data={name,phone,login,tuman,hudud};
+    const data={name,phone,login,tuman,hudud,guruh:document.getElementById('editGuruh').value};
 
     if (shop) data.shopName=shop; if (lat) data.lat=parseFloat(lat); if (lng) data.lng=parseFloat(lng); if (pass) data._pass=pass;
 
@@ -1816,11 +1824,15 @@ async function createUser() {
 
   const tuman=selectedTuman, hudud=document.getElementById('hududSelect').value;
 
+  const guruh=document.getElementById('guruhSelect').value;
+
   const lat=document.getElementById('latField').value.trim(), lng=document.getElementById('lngField').value.trim();
 
   if (!role) { showError("Rol tanlang"); return; }
 
   if (!fullName) { showError("Ism familyani kiriting"); return; }
+
+  if (!guruh) { showError("Yo'nalish (guruh) tanlang"); return; }
 
   if ((role==='magazinEgasi'||role==='optim') && !shopName) { showError("Do'kon nomini kiriting"); return; }
 
@@ -1850,7 +1862,7 @@ async function createUser() {
 
     const coll=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms');
 
-    const data={name:fullName,phone,login,email,role,_pass:pass,blocked:false,createdAt:new Date().toISOString()};
+    const data={name:fullName,phone,login,email,role,_pass:pass,guruh,blocked:false,createdAt:new Date().toISOString()};
 
     if (role==='magazinEgasi'||role==='optim') { data.shopName=shopName; data.lat=parseFloat(lat); data.lng=parseFloat(lng); data.tuman=tuman; data.hudud=hudud; }
 
@@ -2878,6 +2890,8 @@ async function saqlashLocal() {
 
   const kategoriya=document.getElementById('localKat').value.trim(), login=document.getElementById('localLogin').value.trim().toLowerCase();
 
+  const guruhL=document.getElementById('localGuruh').value;
+
   const parol=document.getElementById('localParol').value;
 
   const msgEl=document.getElementById('localMsg');
@@ -2885,6 +2899,8 @@ async function saqlashLocal() {
   if (!nomi||!tuman){msgEl.textContent='Nomi va tuman majburiy!';msgEl.style.display='block';return;}
 
   if (!hudud){msgEl.textContent='Hudud (MFY) tanlang!';msgEl.style.display='block';return;}
+
+  if (!guruhL){msgEl.textContent='Yo\'nalish (guruh) tanlang!';msgEl.style.display='block';return;}
 
   if (login.length<3){msgEl.textContent='Login kamida 3 belgi!';msgEl.style.display='block';return;}
 
@@ -2898,9 +2914,9 @@ async function saqlashLocal() {
 
   const uid='local_'+Date.now()+'_'+Math.random().toString(36).substr(2,9);
 
-  await db.collection('localSellers').doc(uid).set({name:nomi,telefon,tuman,hudud,kategoriya,login,_pass:parol,role:'localSeller',aktiv:true,blocked:false,createdAt:new Date().toISOString()}); await _supaAkkYoz('local_sellers', uid, {name:nomi,telefon:telefon,tuman:tuman,hudud:hudud,kategoriya:kategoriya,login:login,_pass:parol,role:'localSeller',aktiv:true,blocked:false,createdAt:new Date().toISOString()});
+  await db.collection('localSellers').doc(uid).set({name:nomi,telefon,tuman,hudud,kategoriya,guruh:guruhL,login,_pass:parol,role:'localSeller',aktiv:true,blocked:false,createdAt:new Date().toISOString()}); await _supaAkkYoz('local_sellers', uid, {name:nomi,telefon:telefon,tuman:tuman,hudud:hudud,kategoriya:kategoriya,guruh:guruhL,login:login,_pass:parol,role:'localSeller',aktiv:true,blocked:false,createdAt:new Date().toISOString()});
 
-  ['localNomi','localTelefon','localTuman','localKat','localLogin','localParol'].forEach(id=>{document.getElementById(id).value='';});
+  ['localNomi','localTelefon','localTuman','localKat','localGuruh','localLogin','localParol'].forEach(id=>{document.getElementById(id).value='';});
 
   document.getElementById('localHudud').innerHTML='<option value="">Avval tuman tanlang</option>';
 
