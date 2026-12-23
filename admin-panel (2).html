@@ -3332,6 +3332,62 @@ document.getElementById('rejimBtn').addEventListener('click', rejimTanlashgaQayt
 
 </script>
 
+<!-- ===== Supabase migratsiya (bir martalik) ===== -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<button onclick="shopsMigratsiya()" style="position:fixed;bottom:20px;right:20px;z-index:99999;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:12px 18px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)">☁️ Akkauntlarni ko'chirish</button>
+<div id="migr-holat-float" style="position:fixed;bottom:68px;right:20px;z-index:99999;background:#111;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;max-width:300px"></div>
+<script>
+const _sbMigr = supabase.createClient(
+  "https://bmqyjftpwyarvpmnvwvo.supabase.co",
+  "sb_publishable_g5pk05wTPZFLYG393XkBQg_v4b_BMm4"
+);
+async function shopsMigratsiya() {
+  const setH = (t) => { const b = document.getElementById('migr-holat-float'); if (b) b.textContent = t; };
+  const fs = firebase.firestore();
+  // shops — to'liq ustunlar
+  async function migrShops() {
+    const snap = await fs.collection('shops').get();
+    let n = 0, x = 0;
+    for (const doc of snap.docs) {
+      const d = doc.data();
+      const row = {
+        id: doc.id, login: d.login ?? null, phone: d.phone ?? null, email: d.email ?? null,
+        parol: d._pass ?? d.parol ?? null, name: d.name ?? null, nomi: d.nomi ?? null,
+        dokon_nomi: d.dokonNomi ?? null, phone2: d.phone2 ?? null, manzil: d.manzil ?? null,
+        tuman: d.tuman ?? null, hudud: d.hudud ?? null, hududlar: d.hududlar ?? [],
+        hamma_hududlar: d.hammaHududlar ?? true, latitude: d.latitude ?? d.lat ?? null,
+        longitude: d.longitude ?? d.lng ?? null, blocked: d.blocked ?? false,
+        jami_xarid: d.jamiXarid ?? 0, bonus_yaratilgan: d.bonusYaratilgan ?? 0,
+        yopilish_soat: d.yopilishSoat ?? null, yaratilgan_sana: d.yaratilganSana ?? d.yaratilgan ?? null
+      };
+      const { error } = await _sbMigr.from('shops').upsert(row, { onConflict: 'id' });
+      if (error) { x++; console.log('shops xato', doc.id, error.message); } else { n++; }
+    }
+    return 'shops: ' + n + (x ? (' (' + x + ' xato)') : '');
+  }
+  // boshqa akkauntlar — yengil (id, login, phone, email, malumot)
+  async function migrLean(coll, table) {
+    const snap = await fs.collection(coll).get();
+    let n = 0, x = 0;
+    for (const doc of snap.docs) {
+      const d = doc.data();
+      const row = { id: doc.id, login: d.login ?? null, phone: d.phone ?? null, email: d.email ?? null, malumot: d };
+      const { error } = await _sbMigr.from(table).upsert(row, { onConflict: 'id' });
+      if (error) { x++; console.log(coll + ' xato', doc.id, error.message); } else { n++; }
+    }
+    return table + ': ' + n + (x ? (' (' + x + ' xato)') : '');
+  }
+  setH("Ko'chirilmoqda...");
+  try {
+    const natijalar = [];
+    natijalar.push(await migrShops());
+    const juft = [['firms','firms'],['optimlar','optimlar'],['dastavchiklar','dastavchiklar'],['localSellers','local_sellers'],['sotuvchilar','sotuvchilar'],['dokonSotuvchilar','dokon_sotuvchilar'],['admins','admins'],['omborXodimlar','ombor_xodimlar']];
+    for (const [c, t] of juft) { natijalar.push(await migrLean(c, t)); }
+    setH("Tayyor ✅ " + natijalar.join(", "));
+    console.log("MIGRATSIYA:", natijalar);
+  } catch (e) { setH("XATO: " + e.message); }
+}
+</script>
 </body>
 
 </html>
