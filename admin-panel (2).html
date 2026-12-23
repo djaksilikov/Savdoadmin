@@ -1856,9 +1856,17 @@ async function createUser() {
 
     const email=`${login}@interactivesavdo.uz`;
 
-    const userCred=await auth.createUserWithEmailAndPassword(email, pass);
+    const ikkilamchiNomi='UserYaratish_'+Date.now();
+
+    const ikkilamchi=firebase.initializeApp(firebaseConfig, ikkilamchiNomi);
+
+    const userCred=await ikkilamchi.auth().createUserWithEmailAndPassword(email, pass);
 
     const uid=userCred.user.uid;
+
+    await ikkilamchi.auth().signOut();
+
+    await ikkilamchi.delete();
 
     const coll=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms');
 
