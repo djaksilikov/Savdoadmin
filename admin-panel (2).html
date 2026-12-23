@@ -1448,7 +1448,7 @@ async function doLogin() {
 
   btn.disabled = true; btn.textContent = "Kirish...";
 
-  try { await auth.signInWithEmailAndPassword(email, pass); }
+  try { await auth.signInWithEmailAndPassword(email, pass); await _supaKirish(email, pass); }
 
   catch(e) { showLoginError("Email yoki parol noto'g'ri"); }
 
@@ -1630,9 +1630,9 @@ function togglePass(id, pass) { const el=document.getElementById('pass_'+id); el
 
 function goToMarker(lat, lng) { if (!map) return; document.getElementById('tab-map').click(); setTimeout(()=>{map.setView([lat,lng],16);map.invalidateSize();},200); }
 
-async function toggleBlock(id, role, isBlocked) { await db.collection(role==='magazinEgasi'?'shops':'firms').doc(id).update({blocked:!isBlocked}); loadUsers(); }
+async function toggleBlock(id, role, isBlocked) { const _t=role==='magazinEgasi'?'shops':'firms'; await db.collection(_t).doc(id).update({blocked:!isBlocked}); await _supaAkkYangila(_t, id, {blocked:!isBlocked}); loadUsers(); }
 
-async function deleteUser(id, role) { if (!confirm("Foydalanuvchini BUTUNLAY o'chirasizmi?")) return; await db.collection(role==='magazinEgasi'?'shops':'firms').doc(id).delete(); loadUsers(); }
+async function deleteUser(id, role) { if (!confirm("Foydalanuvchini BUTUNLAY o'chirasizmi?")) return; const _t=role==='magazinEgasi'?'shops':'firms'; await db.collection(_t).doc(id).delete(); await _supaOchir(_t, id); loadUsers(); }
 
 
 
@@ -1724,7 +1724,7 @@ async function saveEdit() {
 
     if (shop) data.shopName=shop; if (lat) data.lat=parseFloat(lat); if (lng) data.lng=parseFloat(lng); if (pass) data._pass=pass;
 
-    await db.collection(role==='magazinEgasi'?'shops':'firms').doc(id).update(data);
+    const _t2=role==='magazinEgasi'?'shops':'firms'; await db.collection(_t2).doc(id).update(data); await _supaAkkYangila(_t2, id, data);
 
     closeEdit(); loadUsers();
 
@@ -1854,7 +1854,7 @@ async function createUser() {
 
     if (role==='magazinEgasi'||role==='optim') { data.shopName=shopName; data.lat=parseFloat(lat); data.lng=parseFloat(lng); data.tuman=tuman; data.hudud=hudud; }
 
-    await db.collection(coll).doc(uid).set(data);
+    await db.collection(coll).doc(uid).set(data); await _supaAkkYoz(coll, uid, data);
 
     await loadUsers(); resetForm(); window.scrollTo({top:0,behavior:"smooth"});
 
@@ -2056,6 +2056,8 @@ async function hududKochir(tuman, index, yonalish) {
 
   await batch.commit();
 
+  for (let _i=0;_i<docs.length;_i++) { await _supaUpdate('hududlar', docs[_i].id, {tartib:_i}); }
+
   await hududlarniKorsatish(tuman);
 
 }
@@ -2078,7 +2080,7 @@ async function hududTahrir(id) {
 
   if (!yangiNomi || yangiNomi === eski) return;
 
-  await db.collection('hududlar').doc(id).update({ nomi: yangiNomi });
+  await db.collection('hududlar').doc(id).update({ nomi: yangiNomi }); await _supaUpdate('hududlar', id, {nomi: yangiNomi});
 
   await hududlarniKorsatish(joriyTuman);
 
@@ -2202,7 +2204,7 @@ async function bonuslarYukla() {
 
 async function bonusOtkaz(id, yangiHolat) {
 
-  await db.collection('bonuslar').doc(id).update({ holat: yangiHolat });
+  await db.collection('bonuslar').doc(id).update({ holat: yangiHolat }); await _supaUpdate('bonuslar', id, {holat: yangiHolat});
 
   await bonuslarYukla();
 
@@ -2214,7 +2216,7 @@ async function bonusRad(id) {
 
   if (!confirm('Bu bonusni rad etib, tizimdan o\'chirasizmi?')) return;
 
-  await db.collection('bonuslar').doc(id).delete();
+  await db.collection('bonuslar').doc(id).delete(); await _supaOchir('bonuslar', id);
 
   await bonuslarYukla();
 
@@ -2226,7 +2228,7 @@ async function bonusBerildi(id) {
 
   if (!confirm('Bonus naqd berildi. Tizimdan o\'chirilsinmi?')) return;
 
-  await db.collection('bonuslar').doc(id).delete();
+  await db.collection('bonuslar').doc(id).delete(); await _supaOchir('bonuslar', id);
 
   await bonuslarYukla();
 
@@ -2244,7 +2246,7 @@ async function bonusSumOzgar(id, eskiSumma) {
 
   if (isNaN(summa) || summa < 0) { alert('Noto\'g\'ri summa'); return; }
 
-  await db.collection('bonuslar').doc(id).update({ summa: summa });
+  await db.collection('bonuslar').doc(id).update({ summa: summa }); await _supaUpdate('bonuslar', id, {summa: summa});
 
   await bonuslarYukla();
 
@@ -2422,6 +2424,8 @@ async function adminQosh() {
 
     });
 
+    await _supaAkkYoz('admins', uid, {nomi:nomi, login:login, email:email, role:'superAdmin', createdAt: Date.now()});
+
 
 
     xabarKorsat('✓ Admin qo\'shildi', 'var(--green)');
@@ -2450,7 +2454,7 @@ async function adminOchir(id, login) {
 
   if (!confirm(login + ' adminni o\'chirasizmi? (Firebase Auth dan qo\'lda o\'chirish kerak bo\'lishi mumkin)')) return;
 
-  await db.collection('admins').doc(id).delete();
+  await db.collection('admins').doc(id).delete(); await _supaOchir('admins', id);
 
   adminlarYukla();
 
@@ -2528,7 +2532,7 @@ async function firmaYetkazuvchiOzgar(firmId, val, el) {
 
   // Firebase saqlash
 
-  await db.collection('firms').doc(firmId).update({ yetkazuvchilarFaol: val });
+  await db.collection('firms').doc(firmId).update({ yetkazuvchilarFaol: val }); await _supaAkkYangila('firms', firmId, { yetkazuvchilarFaol: val });
 
 }
 
@@ -2538,7 +2542,7 @@ async function sozlamaSaqlash(key, val) {
 
   toggleKorinish(key === 'mahalliyFaol' ? 'mahalliy' : 'bonus', val);
 
-  await db.collection('settings').doc('global').set({ [key]: val }, { merge: true });
+  await db.collection('settings').doc('global').set({ [key]: val }, { merge: true }); await _supaSozlama(key, val);
 
   const xabar = document.getElementById('sozlama-xabar');
 
@@ -2784,7 +2788,7 @@ async function hududQosh() {
 
   if (!isNaN(lat) && !isNaN(lng)) { data.lat = lat; data.lng = lng; }
 
-  await db.collection('hududlar').add(data);
+  const _hRef = await db.collection('hududlar').add(data); await _supaUpsert('hududlar', {id:_hRef.id, tuman:data.tuman, nomi:data.nomi, aktiv:data.aktiv, tartib:data.tartib, lat:(data.lat??null), lng:(data.lng??null)});
 
   document.getElementById('yangiHududNomi').value = '';
 
@@ -2814,7 +2818,7 @@ document.getElementById('yangiHududNomi')?.addEventListener('keydown', e => { if
 
 async function hududAktivlik(id, aktiv) {
 
-  await db.collection('hududlar').doc(id).update({ aktiv: !aktiv });
+  await db.collection('hududlar').doc(id).update({ aktiv: !aktiv }); await _supaUpdate('hududlar', id, {aktiv: !aktiv});
 
   await hududlarniKorsatish(joriyTuman);
 
@@ -2826,7 +2830,7 @@ async function hududOchir(id) {
 
   if (!confirm("Hududni o'chirasizmi?")) return;
 
-  await db.collection('hududlar').doc(id).delete();
+  await db.collection('hududlar').doc(id).delete(); await _supaOchir('hududlar', id);
 
   await hududlarniKorsatish(joriyTuman);
 
@@ -2854,9 +2858,9 @@ async function loadXabarlar() {
 
 }
 
-async function xabarQosh() { const matn=document.getElementById('xabarMatn').value.trim(),kategoriya=document.getElementById('xabarKat').value,rol=document.getElementById('xabarRol').value; if(!matn){alert("Xabar matnini kiriting");return;} await db.collection("chatTemplates").add({matn,kategoriya,rol,createdAt:new Date().toISOString()}); document.getElementById('xabarMatn').value=''; loadXabarlar(); }
+async function xabarQosh() { const matn=document.getElementById('xabarMatn').value.trim(),kategoriya=document.getElementById('xabarKat').value,rol=document.getElementById('xabarRol').value; if(!matn){alert("Xabar matnini kiriting");return;} const _cRef = await db.collection("chatTemplates").add({matn,kategoriya,rol,createdAt:new Date().toISOString()}); await _supaUpsert("chat_templates", {id:_cRef.id, matn:matn, kategoriya:kategoriya, rol:rol, created_at:new Date().toISOString()}); document.getElementById('xabarMatn').value=''; loadXabarlar(); }
 
-async function xabarOchir(id) { await db.collection("chatTemplates").doc(id).delete(); loadXabarlar(); }
+async function xabarOchir(id) { await db.collection("chatTemplates").doc(id).delete(); await _supaOchir("chat_templates", id); loadXabarlar(); }
 
 
 
@@ -2894,7 +2898,7 @@ async function saqlashLocal() {
 
   const uid='local_'+Date.now()+'_'+Math.random().toString(36).substr(2,9);
 
-  await db.collection('localSellers').doc(uid).set({name:nomi,telefon,tuman,hudud,kategoriya,login,_pass:parol,role:'localSeller',aktiv:true,blocked:false,createdAt:new Date().toISOString()});
+  await db.collection('localSellers').doc(uid).set({name:nomi,telefon,tuman,hudud,kategoriya,login,_pass:parol,role:'localSeller',aktiv:true,blocked:false,createdAt:new Date().toISOString()}); await _supaAkkYoz('local_sellers', uid, {name:nomi,telefon:telefon,tuman:tuman,hudud:hudud,kategoriya:kategoriya,login:login,_pass:parol,role:'localSeller',aktiv:true,blocked:false,createdAt:new Date().toISOString()});
 
   ['localNomi','localTelefon','localTuman','localKat','localLogin','localParol'].forEach(id=>{document.getElementById(id).value='';});
 
@@ -2924,7 +2928,7 @@ async function yuklashLocal() {
 
 
 
-async function ochirishLocal(id) { if(!confirm('Yarim agentni ochirasizmi?'))return; await db.collection('localSellers').doc(id).delete(); yuklashLocal(); }
+async function ochirishLocal(id) { if(!confirm('Yarim agentni ochirasizmi?'))return; await db.collection('localSellers').doc(id).delete(); await _supaOchir('local_sellers', id); yuklashLocal(); }
 
 
 
@@ -3216,7 +3220,7 @@ async function omborXodimQosh(firmId, firmNomi) {
 
     if (!bor.empty) { xabar.style.color = 'var(--red)'; xabar.textContent = 'Bu login band'; return; }
 
-    await db.collection('omborXodimlar').add({
+    const _oRef = await db.collection('omborXodimlar').add({
 
       firmId: firmId, firmNomi: firmNomi, rol: rol,
 
@@ -3225,6 +3229,8 @@ async function omborXodimQosh(firmId, firmNomi) {
       supervizerId: '', yaratilgan: Date.now()
 
     });
+
+    await _supaAkkYoz('ombor_xodimlar', _oRef.id, {firmId:firmId, firmNomi:firmNomi, rol:rol, login:login, parol:parol, nomi:nomi, telefon:tel, supervizerId:'', yaratilgan:Date.now()});
 
     xabar.style.color = 'var(--green)'; xabar.textContent = '\u2713 Qo\'shildi';
 
@@ -3250,7 +3256,7 @@ async function omborXodimOchir(xodimId, firmId) {
 
   try {
 
-    await db.collection('omborXodimlar').doc(xodimId).delete();
+    await db.collection('omborXodimlar').doc(xodimId).delete(); await _supaOchir('ombor_xodimlar', xodimId);
 
     omborXodimlarYukla(firmId);
 
@@ -3341,51 +3347,44 @@ const _sbMigr = supabase.createClient(
   "https://bmqyjftpwyarvpmnvwvo.supabase.co",
   "sb_publishable_g5pk05wTPZFLYG393XkBQg_v4b_BMm4"
 );
+const sb = _sbMigr;
+function _collTable(c){return c==='localSellers'?'local_sellers':(c==='dokonSotuvchilar'?'dokon_sotuvchilar':(c==='omborXodimlar'?'ombor_xodimlar':c));}
+async function _supaKirish(email, pass){ try { let r = await sb.auth.signInWithPassword({email, password: pass}); if(r.error){ await sb.auth.signUp({email, password: pass}); await sb.auth.signInWithPassword({email, password: pass}); } } catch(e){ console.log('supaKirish', e); } }
+async function _supaAkkYoz(table, id, data){ try { const mal=Object.assign({}, data); const sir=mal._pass||mal.parol||null; delete mal._pass; delete mal.parol; const row={id:id, malumot:mal}; if(data.login) row.login=String(data.login).toLowerCase(); if(data.phone) row.phone=data.phone; else if(data.telefon) row.phone=data.telefon; if(data.email) row.email=data.email; if(sir) row.sir=sir; await sb.from(_collTable(table)).upsert(row, {onConflict:'id'}); } catch(e){ console.log('supaAkkYoz', table, e); } }
+async function _supaAkkYangila(table, id, ozgarish){ try { const patch=Object.assign({}, ozgarish); const sir=patch._pass||patch.parol||null; delete patch._pass; delete patch.parol; const r=await sb.from(_collTable(table)).select('malumot').eq('id', id).limit(1); const mal=(r.data&&r.data[0]&&r.data[0].malumot)||{}; Object.assign(mal, patch); const upd={malumot:mal}; if(sir) upd.sir=sir; if(patch.login) upd.login=String(patch.login).toLowerCase(); if(patch.phone) upd.phone=patch.phone; await sb.from(_collTable(table)).update(upd).eq('id', id); } catch(e){ console.log('supaAkkYangila', table, e); } }
+async function _supaOchir(table, id){ try { await sb.from(_collTable(table)).delete().eq('id', id); } catch(e){ console.log('supaOchir', table, e); } }
+async function _supaUpsert(table, row){ try { await sb.from(table).upsert(row, {onConflict:'id'}); } catch(e){ console.log('supaUpsert', table, e); } }
+async function _supaUpdate(table, id, patch){ try { await sb.from(table).update(patch).eq('id', id); } catch(e){ console.log('supaUpdate', table, e); } }
+async function _supaSozlama(key, val){ try { const r=await sb.from('settings').select('data').eq('id','global').limit(1); const d=(r.data&&r.data[0]&&r.data[0].data)||{}; d[key]=val; await sb.from('settings').upsert({id:'global', data:d}, {onConflict:'id'}); } catch(e){ console.log('supaSozlama', e); } }
 async function shopsMigratsiya() {
   const setH = (t) => { const b = document.getElementById('migr-holat-float'); if (b) b.textContent = t; };
   const fs = firebase.firestore();
-  // shops — to'liq ustunlar
-  async function migrShops() {
-    const snap = await fs.collection('shops').get();
-    let n = 0, x = 0;
-    for (const doc of snap.docs) {
-      const d = doc.data();
-      const row = {
-        id: doc.id, login: d.login ?? null, phone: d.phone ?? null, email: d.email ?? null,
-        parol: d._pass ?? d.parol ?? null, name: d.name ?? null, nomi: d.nomi ?? null,
-        dokon_nomi: d.dokonNomi ?? null, phone2: d.phone2 ?? null, manzil: d.manzil ?? null,
-        tuman: d.tuman ?? null, hudud: d.hudud ?? null, hududlar: d.hududlar ?? [],
-        hamma_hududlar: d.hammaHududlar ?? true, latitude: d.latitude ?? d.lat ?? null,
-        longitude: d.longitude ?? d.lng ?? null, blocked: d.blocked ?? false,
-        jami_xarid: d.jamiXarid ?? 0, bonus_yaratilgan: d.bonusYaratilgan ?? 0,
-        yopilish_soat: d.yopilishSoat ?? null, yaratilgan_sana: d.yaratilganSana ?? d.yaratilgan ?? null
-      };
-      const { error } = await _sbMigr.from('shops').upsert(row, { onConflict: 'id' });
-      if (error) { x++; console.log('shops xato', doc.id, error.message); } else { n++; }
-    }
-    return 'shops: ' + n + (x ? (' (' + x + ' xato)') : '');
-  }
-  // boshqa akkauntlar — yengil (id, login, phone, email, malumot)
-  async function migrLean(coll, table) {
-    const snap = await fs.collection(coll).get();
-    let n = 0, x = 0;
-    for (const doc of snap.docs) {
-      const d = doc.data();
-      const row = { id: doc.id, login: d.login ?? null, phone: d.phone ?? null, email: d.email ?? null, malumot: d };
-      const { error } = await _sbMigr.from(table).upsert(row, { onConflict: 'id' });
-      if (error) { x++; console.log(coll + ' xato', doc.id, error.message); } else { n++; }
-    }
-    return table + ': ' + n + (x ? (' (' + x + ' xato)') : '');
-  }
-  setH("Ko'chirilmoqda...");
   try {
-    const natijalar = [];
-    natijalar.push(await migrShops());
+    const natija = [];
+    { const snap = await fs.collection('shops').get(); let n=0;
+      for (const doc of snap.docs) {
+        const d = doc.data(); const sir = d._pass ?? d.parol ?? null;
+        const mal = Object.assign({}, d); delete mal._pass; delete mal.parol;
+        const row = { id:doc.id, login:d.login??null, phone:d.phone??null, email:d.email??null, parol:d._pass??d.parol??null, name:d.name??null, nomi:d.nomi??null, dokon_nomi:d.dokonNomi??null, phone2:d.phone2??null, manzil:d.manzil??null, tuman:d.tuman??null, hudud:d.hudud??null, hududlar:d.hududlar??[], hamma_hududlar:d.hammaHududlar??true, latitude:d.latitude??d.lat??null, longitude:d.longitude??d.lng??null, blocked:d.blocked??false, jami_xarid:d.jamiXarid??0, bonus_yaratilgan:d.bonusYaratilgan??0, yopilish_soat:d.yopilishSoat??null, yaratilgan_sana:d.yaratilganSana??d.yaratilgan??null, malumot:mal };
+        if (sir) row.sir = sir;
+        await sb.from('shops').upsert(row, {onConflict:'id'}); n++;
+      } natija.push('shops:'+n); setH('shops '+n+'...'); }
     const juft = [['firms','firms'],['optimlar','optimlar'],['dastavchiklar','dastavchiklar'],['localSellers','local_sellers'],['sotuvchilar','sotuvchilar'],['dokonSotuvchilar','dokon_sotuvchilar'],['admins','admins'],['omborXodimlar','ombor_xodimlar']];
-    for (const [c, t] of juft) { natijalar.push(await migrLean(c, t)); }
-    setH("Tayyor ✅ " + natijalar.join(", "));
-    console.log("MIGRATSIYA:", natijalar);
-  } catch (e) { setH("XATO: " + e.message); }
+    for (const [coll,table] of juft) {
+      const snap = await fs.collection(coll).get(); let n=0;
+      for (const doc of snap.docs) { await _supaAkkYoz(table, doc.id, doc.data()); n++; }
+      natija.push(table+':'+n); setH(table+' '+n+'...');
+    }
+    { const snap=await fs.collection('hududlar').get(); let n=0;
+      for (const doc of snap.docs){ const d=doc.data(); await _supaUpsert('hududlar',{id:doc.id,tuman:d.tuman??null,nomi:d.nomi??null,tartib:d.tartib??0,aktiv:d.aktiv??true,lat:d.lat??null,lng:d.lng??null}); n++; } natija.push('hududlar:'+n); }
+    { const snap=await fs.collection('chatTemplates').get(); let n=0;
+      for (const doc of snap.docs){ const d=doc.data(); await _supaUpsert('chat_templates',{id:doc.id,matn:d.matn??null,kategoriya:d.kategoriya??null,rol:d.rol??null,created_at:d.createdAt??null}); n++; } natija.push('chat_templates:'+n); }
+    { const snap=await fs.collection('bonuslar').get(); let n=0;
+      for (const doc of snap.docs){ const d=doc.data(); await _supaUpsert('bonuslar',{id:doc.id,shop_id:d.shopId??null,shop_nomi:d.shopNomi??null,summa:d.summa??0,holat:d.holat??'jarayonda',raqami:d.raqami??0,yaratilgan:d.yaratilgan??null}); n++; } natija.push('bonuslar:'+n); }
+    { const doc=await fs.collection('settings').doc('global').get(); if(doc.exists){ await sb.from('settings').upsert({id:'global', data:doc.data()}, {onConflict:'id'}); natija.push('settings:1'); } }
+    setH("Tayyor \u2705 " + natija.join(', '));
+    console.log('MIGRATSIYA', natija);
+  } catch (e) { setH("XATO: " + e.message); console.log(e); }
 }
 </script>
 </body>
