@@ -1636,15 +1636,15 @@ function togglePass(id, pass) { const el=document.getElementById('pass_'+id); el
 
 function goToMarker(lat, lng) { if (!map) return; document.getElementById('tab-map').click(); setTimeout(()=>{map.setView([lat,lng],16);map.invalidateSize();},200); }
 
-async function toggleBlock(id, role, isBlocked) { const _t=role==='magazinEgasi'?'shops':'firms'; await db.collection(_t).doc(id).update({blocked:!isBlocked}); await _supaAkkYangila(_t, id, {blocked:!isBlocked}); loadUsers(); }
+async function toggleBlock(id, role, isBlocked) { const _t=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms'); await db.collection(_t).doc(id).update({blocked:!isBlocked}); await _supaAkkYangila(_t, id, {blocked:!isBlocked}); loadUsers(); }
 
-async function deleteUser(id, role) { if (!confirm("Foydalanuvchini BUTUNLAY o'chirasizmi?")) return; const _t=role==='magazinEgasi'?'shops':'firms'; await db.collection(_t).doc(id).delete(); await _supaOchir(_t, id); loadUsers(); }
+async function deleteUser(id, role) { if (!confirm("Foydalanuvchini BUTUNLAY o'chirasizmi?")) return; const _t=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms'); await db.collection(_t).doc(id).delete(); await _supaOchir(_t, id); loadUsers(); }
 
 
 
 async function openEdit(id, role) {
 
-  const snap = await db.collection(role==='magazinEgasi'?'shops':'firms').doc(id).get();
+  const snap = await db.collection(role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms')).doc(id).get();
 
   const d = snap.data();
 
@@ -1732,7 +1732,7 @@ async function saveEdit() {
 
     if (shop) data.shopName=shop; if (lat) data.lat=parseFloat(lat); if (lng) data.lng=parseFloat(lng); if (pass) data._pass=pass;
 
-    const _t2=role==='magazinEgasi'?'shops':'firms'; await db.collection(_t2).doc(id).update(data); await _supaAkkYangila(_t2, id, data);
+    const _t2=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms'); await db.collection(_t2).doc(id).update(data); await _supaAkkYangila(_t2, id, data);
 
     closeEdit(); loadUsers();
 
