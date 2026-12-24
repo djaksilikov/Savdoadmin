@@ -1696,15 +1696,15 @@ function togglePass(id, pass) { const el=document.getElementById('pass_'+id); el
 
 function goToMarker(lat, lng) { if (!map) return; document.getElementById('tab-map').click(); setTimeout(()=>{map.setView([lat,lng],16);map.invalidateSize();},200); }
 
-async function toggleBlock(id, role, isBlocked) { const _t=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms'); await db.collection(_t).doc(id).update({blocked:!isBlocked}); await _supaAkkYangila(_t, id, {blocked:!isBlocked}); loadUsers(); }
+async function toggleBlock(id, role, isBlocked) { const _t=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':(role==='localSeller'?'localSellers':'firms')); await db.collection(_t).doc(id).update({blocked:!isBlocked}); await _supaAkkYangila(_t, id, {blocked:!isBlocked}); loadUsers(); }
 
-async function deleteUser(id, role) { if (!confirm("Foydalanuvchini BUTUNLAY o'chirasizmi?")) return; const _t=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms'); await db.collection(_t).doc(id).delete(); await _supaOchir(_t, id); loadUsers(); }
+async function deleteUser(id, role) { if (!confirm("Foydalanuvchini BUTUNLAY o'chirasizmi?")) return; const _t=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':(role==='localSeller'?'localSellers':'firms')); await db.collection(_t).doc(id).delete(); await _supaOchir(_t, id); loadUsers(); }
 
 
 
 async function openEdit(id, role) {
 
-  const snap = await db.collection(role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms')).doc(id).get();
+  const snap = await db.collection(role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':(role==='localSeller'?'localSellers':'firms'))).doc(id).get();
 
   const d = snap.data();
 
@@ -1716,7 +1716,7 @@ async function openEdit(id, role) {
 
   document.getElementById('editShopName').value = d.shopName||'';
 
-  document.getElementById('editPhone').value    = d.phone||'';
+  document.getElementById('editPhone').value    = d.phone||d.telefon||'';
 
   document.getElementById('editLogin').value    = d.login||'';
 
@@ -1736,7 +1736,7 @@ async function openEdit(id, role) {
 
   document.getElementById('editCoordGroup').style.display    = role==='magazinEgasi'?'block':'none';
 
-  document.getElementById('editHududGroup').style.display    = role==='magazinEgasi'?'block':'none';
+  document.getElementById('editHududGroup').style.display    = (role==='magazinEgasi'||role==='localSeller')?'block':'none';
 
   document.getElementById('editMsg').style.display = 'none';
 
@@ -1788,13 +1788,13 @@ async function saveEdit() {
 
   try {
 
-    const data={name,phone,login,tuman,hudud,guruh:document.getElementById('editGuruh').value};
+    const data={name,login,tuman,hudud,guruh:document.getElementById('editGuruh').value}; if(role==='localSeller'){data.telefon=phone;}else{data.phone=phone;}
 
     if (shop) data.shopName=shop; if (lat) data.lat=parseFloat(lat); if (lng) data.lng=parseFloat(lng); if (pass) data._pass=pass;
 
-    const _t2=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms'); await db.collection(_t2).doc(id).update(data); await _supaAkkYangila(_t2, id, data);
+    const _t2=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':(role==='localSeller'?'localSellers':'firms')); await db.collection(_t2).doc(id).update(data); await _supaAkkYangila(_t2, id, data);
 
-    closeEdit(); loadUsers();
+    closeEdit(); if(role==='localSeller'){yuklashLocal();}else{loadUsers();}
 
   } catch(e) { document.getElementById('editMsg').textContent="Xatolik: "+e.message; document.getElementById('editMsg').style.display='block'; }
 
@@ -1928,7 +1928,7 @@ async function createUser() {
 
     await ikkilamchi.delete();
 
-    const coll=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':'firms');
+    const coll=role==='magazinEgasi'?'shops':(role==='optim'?'optimlar':(role==='localSeller'?'localSellers':'firms'));
 
     const data={name:fullName,phone,login,email,role,_pass:pass,guruh,blocked:false,createdAt:new Date().toISOString()};
 
@@ -3006,7 +3006,7 @@ async function yuklashLocal() {
 
   if(snap.empty){list.innerHTML='<div style="text-align:center;color:var(--muted);padding:32px">Hali yarim agent yoq</div>';return;}
 
-  list.innerHTML=snap.docs.map(d=>{const s=d.data();return`<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div><div style="font-size:14px;font-weight:600;margin-bottom:4px">🏠 ${s.name||s.nomi}</div><div style="font-size:12px;color:var(--muted2);margin-top:2px">${s.tuman} · ${s.hudud||''} · ${s.kategoriya||''} · ${s.telefon||''}</div><div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-top:2px">@${s.login||''} · ${s._pass||''}</div></div><div style="display:flex;gap:8px;align-items:center"><span style="font-size:11px;padding:3px 8px;border-radius:6px;background:${!s.blocked?'rgba(93,202,165,0.12)':'rgba(226,75,74,0.12)'};color:${!s.blocked?'var(--green)':'var(--red)'}">${!s.blocked?'Faol':'Nofaol'}</span><button onclick="ochirishLocal('${d.id}')" style="background:rgba(226,75,74,0.12);color:var(--red);border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px">🗑</button></div></div>`;}).join('');
+  list.innerHTML=snap.docs.map(d=>{const s=d.data();return`<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div><div style="font-size:14px;font-weight:600;margin-bottom:4px">🏠 ${s.name||s.nomi}</div><div style="font-size:12px;color:var(--muted2);margin-top:2px">${s.tuman} · ${s.hudud||''} · ${s.kategoriya||''} · ${s.telefon||''}</div><div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-top:2px">@${s.login||''} · ${s._pass||''}</div></div><div style="display:flex;gap:8px;align-items:center"><span style="font-size:11px;padding:3px 8px;border-radius:6px;background:${!s.blocked?'rgba(93,202,165,0.12)':'rgba(226,75,74,0.12)'};color:${!s.blocked?'var(--green)':'var(--red)'}">${!s.blocked?'Faol':'Nofaol'}</span><button onclick="openEdit('${d.id}','localSeller')" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px">✏️</button><button onclick="ochirishLocal('${d.id}')" style="background:rgba(226,75,74,0.12);color:var(--red);border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px">🗑</button></div></div>`;}).join('');
 
 }
 
