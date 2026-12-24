@@ -458,6 +458,7 @@ footer{border-top:1px solid var(--border);padding:10px 24px;display:flex;justify
     <button class="tab-btn"        id="tab-local"    data-tab="local">🏠 Yarim agentlar</button>
 
     <button class="tab-btn"        id="tab-hudud"    data-tab="hudud">📍 Hududlar</button>
+    <button class="tab-btn"        id="tab-kategoriya"    data-tab="kategoriya">📂 Kategoriyalar</button>
 
     <button class="tab-btn"        id="tab-bonus"    data-tab="bonus">🎁 Bonuslar</button>
 
@@ -831,6 +832,23 @@ footer{border-top:1px solid var(--border);padding:10px 24px;display:flex;justify
 
 
   <!-- HUDUDLAR -->
+
+  <div class="tab-content" id="content-kategoriya">
+    <div class="hudud-container">
+      <div class="hudud-left">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;margin-bottom:12px;color:var(--muted2)">EKOTIZIMLAR</div>
+        <div id="ekoList"></div>
+      </div>
+      <div class="hudud-right">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;margin-bottom:12px" id="katEkoNomi">Ekotizim tanlang</div>
+        <div id="addKatRow" style="display:none;gap:8px;margin-bottom:16px">
+          <input type="text" id="yangiKatNomi" placeholder="Kategoriya nomi (masalan: Sement)" style="flex:1">
+          <button onclick="kategoriyaQosh()" style="white-space:nowrap">+ Qo'shish</button>
+        </div>
+        <div id="katList"><div class="empty-msg">Chapdan ekotizim tanlang</div></div>
+      </div>
+    </div>
+  </div>
 
   <div class="tab-content" id="content-hudud">
 
@@ -1376,6 +1394,8 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 
     if (tab === 'hudud') hududTabYukla();
 
+    if (tab === 'kategoriya') kategoriyaTabYukla();
+
     if (tab === 'bonus') bonuslarYukla();
 
     if (tab === 'settings') sozlamalarYukla();
@@ -1387,6 +1407,46 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 
 
+
+// ── Kategoriyalar (ekotizim) ──
+const EKOTIZIMLAR = [['kiyim','Kiyimlar'],['qurilish','Qurilish mollari'],['oziq_ovqat','Oziq-ovqat'],['avto','Avtomobil qismlari'],['boshqa','Boshqa']];
+let joriyEko = null;
+function kategoriyaTabYukla() {
+  const list = document.getElementById('ekoList');
+  list.innerHTML = EKOTIZIMLAR.map(([k,n]) => `<div class="tuman-item" onclick="kategoriyaEkoTanlash('${k}','${n}',this)">${n}</div>`).join('');
+}
+function kategoriyaEkoTanlash(eko, nomi, el) {
+  joriyEko = eko;
+  document.querySelectorAll('#ekoList .tuman-item').forEach(x=>x.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('katEkoNomi').textContent = nomi + ' — kategoriyalar';
+  document.getElementById('addKatRow').style.display = 'flex';
+  kategoriyalarKorsatish(eko);
+}
+async function kategoriyalarKorsatish(eko) {
+  const el = document.getElementById('katList');
+  el.innerHTML = '<div class="empty-msg">Yuklanmoqda...</div>';
+  const { data } = await sb.from('kategoriyalar').select('*').eq('ekotizim', eko).order('tartib');
+  if (!data || !data.length) { el.innerHTML = '<div class="empty-msg">Hali kategoriya yo\'q</div>'; return; }
+  el.innerHTML = data.map(k => `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:6px"><span style="${k.aktiv?'':'opacity:.4;text-decoration:line-through'}">${k.nomi}</span><div style="display:flex;gap:6px"><button onclick="kategoriyaAktiv('${k.id}',${k.aktiv})" style="font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);cursor:pointer">${k.aktiv?"O\'chirish":"Yoqish"}</button><button onclick="kategoriyaOchir('${k.id}')" style="font-size:11px;padding:4px 10px;border-radius:6px;border:none;background:rgba(226,75,74,.12);color:var(--red);cursor:pointer">🗑</button></div></div>`).join('');
+}
+async function kategoriyaQosh() {
+  const nomi = document.getElementById('yangiKatNomi').value.trim();
+  if (!nomi || !joriyEko) return;
+  const { data: bor } = await sb.from('kategoriyalar').select('tartib').eq('ekotizim', joriyEko);
+  await sb.from('kategoriyalar').insert({ ekotizim: joriyEko, nomi: nomi, tartib: (bor?bor.length:0), aktiv: true });
+  document.getElementById('yangiKatNomi').value = '';
+  kategoriyalarKorsatish(joriyEko);
+}
+async function kategoriyaAktiv(id, aktiv) {
+  await sb.from('kategoriyalar').update({ aktiv: !aktiv }).eq('id', id);
+  kategoriyalarKorsatish(joriyEko);
+}
+async function kategoriyaOchir(id) {
+  if (!confirm("Kategoriyani o\'chirasizmi?")) return;
+  await sb.from('kategoriyalar').delete().eq('id', id);
+  kategoriyalarKorsatish(joriyEko);
+}
 
 // ── Auth ──
 
